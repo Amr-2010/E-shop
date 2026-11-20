@@ -52,7 +52,7 @@ sealed class StoreController : UIViewController
             address.HeightAnchor.ConstraintEqualTo(44),
             open.HeightAnchor.ConstraintEqualTo(44)
         });
-        address.Text = NSUserDefaults.StandardUserDefaults.StringForKey("storeUrl");
+        address.Text = NSUserDefaults.StandardUserDefaults.StringForKey("storeUrl") ?? "https://e-shop-amr.onrender.com";
     }
 
     public override void ViewDidAppear(bool animated)

@@ -30,7 +30,7 @@ sealed class StoreWindow : Form
         Controls.Add(toolbar);
         browser.CreationProperties = new() { UserDataFolder = Path.Combine(settings, "Browser") };
         var saved = Path.Combine(settings, "url.txt");
-        if (File.Exists(saved)) address.Text = File.ReadAllText(saved);
+        address.Text = File.Exists(saved) ? File.ReadAllText(saved) : "https://e-shop-amr.onrender.com";
         open.Click += async (_, _) => await OpenStore();
         AcceptButton = open;
         Shown += async (_, _) => { if (address.Text.Length > 0) await OpenStore(); };

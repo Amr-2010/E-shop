@@ -45,7 +45,7 @@ public sealed class MainActivity : Activity
         layout.AddView(browser, new LinearLayout.LayoutParams(-1, 0, 1));
         SetContentView(layout);
         open.Click += (_, _) => OpenStore();
-        address.Text = preferences.GetString("url", "");
+        address.Text = preferences.GetString("url", "https://e-shop-amr.onrender.com");
         if (!string.IsNullOrEmpty(address.Text)) OpenStore();
     }
 
