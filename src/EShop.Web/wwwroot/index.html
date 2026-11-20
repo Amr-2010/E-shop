@@ -1,0 +1,103 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>E-shop | متجر إلكتروني</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f8f7f3;color:#20231e;font:16px system-ui,Tahoma,sans-serif}header,main,footer{padding-inline:max(5vw,calc((100vw - 1200px)/2))}header{height:76px;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #e7e6df}.brand{font-size:26px;font-weight:900;color:#263e34;text-decoration:none}button,input,a{font:inherit}button,.cta{cursor:pointer;border:0;border-radius:10px;padding:11px 16px;background:#243e34;color:white;text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #92763a;outline-offset:3px}main{padding-block:24px 64px}.hero{background:#224136;color:white;border-radius:22px;display:grid;grid-template-columns:1.2fr 1fr;overflow:hidden;min-height:340px}.intro{padding:clamp(24px,5vw,64px);align-self:center}.intro h1{font-size:clamp(34px,5vw,66px);line-height:1.15;margin:0 0 16px}.intro p{color:#d9e5dc;margin:0 0 25px}.cta{display:inline-block;background:#f1ce87;color:#26372f;font-weight:bold}.hero-art{background:#edc3a5 url(p0.jpg) center/cover;min-height:180px}.catalog{margin-top:40px}.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.bar h2{margin:0;font-size:30px}input{border:1px solid #c9ccc5;border-radius:10px;padding:11px 12px;background:#fff;width:min(100%,300px)}.filters{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.filters button{background:#eeeee7;color:#29362d}.filters [aria-pressed=true]{background:#243e34;color:white}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.card{background:#fff;border:1px solid #e9e7df;border-radius:16px;overflow:hidden}.photo{aspect-ratio:1.38;background:var(--tone) var(--pic) center/cover}.details{padding:16px}.details h3{margin:0 0 12px}.price{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.price strong{color:#264637}.price button{padding:8px 12px}footer{border-top:1px solid #e0e2d9;padding-block:22px;color:#4b574e}dialog{width:min(480px,calc(100% - 24px));max-height:90vh;border:0;border-radius:16px;padding:22px}dialog::backdrop{background:#17241eb3}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #eee}.row button{padding:5px 11px}.summary{margin:18px 0}.notice{color:#545d53}#status{position:fixed;bottom:18px;left:18px;margin:0;background:#243e34;color:white;border-radius:10px;padding:10px 14px}#status:empty{display:none}@media(max-width:780px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:540px){.hero{grid-template-columns:1fr}.hero-art{min-height:210px}.grid{gap:10px}.details{padding:12px}.bar input{width:100%}}
+#checkout label{display:grid;gap:.3rem;margin:.65rem 0} #checkout input{font:inherit;padding:.55rem;border:1px solid #aaa;border-radius:.5rem;width:100%} #receipt{overflow-wrap:anywhere}</style></head><body><header><a class="brand" href="#" dir="ltr">E-shop</a><button id="open">السلة <span id="count">0</span></button></header><main><section class="hero"><div class="intro"><h1>اختيارات ليومك</h1><p>إكسسوارات، إلكترونيات وقطع للبيت.</p><a class="cta" href="#catalog">تسوّق المنتجات</a></div><div class="hero-art" role="img" aria-label="حقيبة قماش بلون كريمي"></div></section><section class="catalog" id="catalog"><div class="bar"><h2>المنتجات</h2><input id="search" type="search" aria-label="ابحث عن منتج" placeholder="ابحث عن منتج"></div><div class="filters" id="filters" aria-label="الأقسام"></div><div id="products" class="grid"></div></section></main><footer>E-shop · متجر تجريبي</footer><dialog id="cart" aria-labelledby="cart-title"><div class="bar"><h2 id="cart-title">سلة المشتريات</h2><form method="dialog"><button aria-label="أغلق السلة">إغلاق</button></form></div><div id="items"></div><p id="total" class="summary"></p><form id="checkout">
+<label>الاسم<input name="name" autocomplete="name" required minlength="2" maxlength="100"></label>
+<label>رقم الهاتف<input name="phone" type="tel" autocomplete="tel" required minlength="7" maxlength="25"></label>
+<label>عنوان التوصيل<input name="address" autocomplete="street-address" required minlength="8" maxlength="300"></label>
+<p class="notice">طلب تجريبي بالدفع عند الاستلام.</p>
+<button type="submit">تأكيد الطلب</button>
+</form><p id="receipt" role="status"></p></dialog><p id="status" role="status"></p>
+<script>
+const products=[];
+const get=id=>document.getElementById(id);
+let categories=[];
+const money=amount=>new Intl.NumberFormat('ar-EG').format(amount)+' ج.م.';
+let selected='الكل',basket={},timer;
+function restoreBasket(){try {const saved=JSON.parse(localStorage.getItem('eshop-cart')||'{}');products.forEach((_,id)=>{if(Number.isInteger(saved?.[id])&&saved[id]>0&&saved[id]<=99)basket[id]=saved[id]})} catch {}}
+function renderCatalog(){
+  get('filters').innerHTML=categories.map((name,id)=>'<button data-category="'+id+'" aria-pressed="'+(name===selected)+'">'+name+'</button>').join('');
+  const query=get('search').value.trim();
+  get('products').innerHTML=products.map((p,id)=>{
+    if((selected!=='الكل'&&p.category!==selected)||!(p.name.includes(query)||p.category.includes(query)))return '';
+    return '<article class="card"><div class="photo" role="img" aria-label="'+p.name+'" style="--tone:'+p.tone+';--pic:url(p'+id+'.jpg)"></div><div class="details"><h3>'+p.name+'</h3><div class="price"><strong>'+money(p.price)+'</strong><button data-add="'+id+'" aria-label="أضف '+p.name+' للسلة">أضف للسلة</button></div></div></article>';
+  }).join('')||'<p>لا توجد منتجات مطابقة.</p>';
+}
+function renderCart(){
+  const rows=Object.entries(basket);
+  get('checkout').hidden=rows.length===0;
+  get('count').textContent=rows.reduce((sum,[,qty])=>sum+qty,0);
+  get('items').innerHTML=rows.map(([id,qty])=>'<div class="row"><div><strong>'+products[id].name+'</strong><br>'+money(products[id].price*qty)+'</div><div><button data-id="'+id+'" data-change="-1" aria-label="قلّل كمية '+products[id].name+'">−</button> '+qty+' <button data-id="'+id+'" data-change="1" aria-label="زِد كمية '+products[id].name+'">+</button></div></div>').join('')||'<p>سلتك فارغة.</p>';
+  get('total').textContent='الإجمالي '+money(rows.reduce((sum,[id,qty])=>sum+products[id].price*qty,0));
+}
+function change(id,delta){
+  const qty=Math.min(99,(basket[id]||0)+delta);
+  if(qty>0)basket[id]=qty;else delete basket[id];
+  try{localStorage.setItem('eshop-cart',JSON.stringify(basket))}catch{}
+  renderCart();
+}
+get('search').addEventListener('input',renderCatalog);
+get('filters').addEventListener('click',event=>{
+  const button=event.target.closest('[data-category]');
+  if(!button)return;
+  selected=categories[button.dataset.category];renderCatalog();
+  get('filters').children[button.dataset.category].focus();
+});
+get('products').addEventListener('click',event=>{
+  const button=event.target.closest('[data-add]');
+  if(!button)return;
+  change(button.dataset.add,1);
+  get('status').textContent='تم تحديث السلة';
+  clearTimeout(timer);timer=setTimeout(()=>get('status').textContent='',1800);
+});
+get('open').addEventListener('click',()=>get('cart').showModal());
+get('items').addEventListener('click',event=>{
+  const button=event.target.closest('[data-change]');
+  if(!button)return;
+  change(button.dataset.id,Number(button.dataset.change));
+  get('items').querySelector('[data-id="'+button.dataset.id+'"][data-change="'+button.dataset.change+'"]')?.focus();
+});
+get('checkout').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const form=event.currentTarget;
+  const submit=form.querySelector('[type=submit]');
+  const details=Object.fromEntries(new FormData(form));
+  details.items=Object.entries(basket).map(([id,quantity])=>({productId:Number(id),quantity}));
+  if(!details.items.length)return;
+  get('receipt').textContent='';
+  const controls=[...form.elements,...get('items').querySelectorAll('button'),...get('cart').querySelectorAll('[method=dialog] button')];
+  controls.forEach(control=>control.disabled=true);
+  get('cart').addEventListener('cancel',preventClose);
+  try{
+    const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(details)});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.message||'تعذر تسجيل الطلب.');
+    basket={};
+    try{localStorage.removeItem('eshop-cart')}catch{}
+    form.reset();
+    renderCart();
+    get('receipt').textContent='تم تسجيل طلبك. رقم الطلب '+result.id+' · الإجمالي '+money(result.total);
+  }catch(error){
+    get('receipt').textContent=error.message||'تعذر الاتصال بالمتجر.';
+  }finally{
+    controls.forEach(control=>control.disabled=false);
+    submit.disabled=false;
+    get('cart').removeEventListener('cancel',preventClose);
+  }
+});
+function preventClose(event){event.preventDefault()}
+async function loadCatalog(){
+  renderCart();
+  try{
+    const response=await fetch('/api/products');
+    if(!response.ok)throw new Error();
+    products.push(...await response.json());
+    categories=['الكل',...new Set(products.map(product=>product.category))];
+    restoreBasket();
+    renderCatalog();
+    renderCart();
+  }catch{
+    get('products').textContent='تعذر تحميل المنتجات. أعد تحميل الصفحة.';
+  }
+}
+loadCatalog();
+</script></body></html>
